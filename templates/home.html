@@ -143,7 +143,7 @@ footer{
     <div class="hero-quote-zh">求知若飢，虛心若愚</div>
     <div class="hero-meta">
       <span class="hero-tag" id="open-count">📚 已開放 10 / 10 章</span>
-      <span class="hero-tag">🗓️ 第 1–15 週 · 每週 1 節</span>
+      <span class="hero-tag">🗓️ 共 10 章</span>
       <span class="hero-tag">🎯 互動式教學</span>
       <a class="hero-tag" href="/rubric" style="text-decoration:none;color:inherit">📏 評量規準</a>
     </div>
@@ -165,7 +165,7 @@ footer{
 
 <!-- 章節列表 -->
 <div class="chapters">
-  <div class="section-label">📖 第二學期課程章節（對應課程計畫第 15–29 週）｜🔒 的章節會在上課當週開放</div>
+  <div class="section-label">📖 第二學期課程章節｜🔒 的章節會在上課時開放</div>
   <div class="grid" id="grid"></div>
 </div>
 
@@ -174,25 +174,25 @@ footer{
 
 <script>
 const CHAPTERS = [
-  { n:1,  title:'資訊科技是什麼？計算工具的發展', week:'第 1 週',      emoji:'🧮',
+  { n:1,  title:'資訊科技是什麼？計算工具的發展',       emoji:'🧮',
     topics:['IT / ICT','算盤到差分機','打孔卡','馮紐曼'], available:true },
-  { n:2,  title:'電子元件五世代與 AI PC',      week:'第 2 週',      emoji:'💡',
+  { n:2,  title:'電子元件五世代與 AI PC',            emoji:'💡',
     topics:['真空管','電晶體','IC','CPU/GPU/NPU'], available:true },
-  { n:3,  title:'電腦五大單元與記憶體',         week:'第 3 週',      emoji:'🧠',
+  { n:3,  title:'電腦五大單元與記憶體',               emoji:'🧠',
     topics:['五大單元','CPU','RAM / ROM','拆解計畫'], available:true },
-  { n:4,  title:'儲存單位與周邊設備',           week:'第 4 週',      emoji:'💾',
+  { n:4,  title:'儲存單位與周邊設備',                 emoji:'💾',
     topics:['bit / Byte','KB→TB','輸入輸出','實際拆裝'], available:true },
-  { n:5,  title:'夢想電腦 Dream PC 試算表',     week:'第 5 週',      emoji:'🖥️',
+  { n:5,  title:'夢想電腦 Dream PC 試算表',           emoji:'🖥️',
     topics:['Google 試算表','SUM 函數','預算規劃','資料分析'], available:true },
-  { n:6,  title:'演算法是什麼？',              week:'第 6–7 週',    emoji:'🍳',
+  { n:6,  title:'演算法是什麼？',                  emoji:'🍳',
     topics:['輸入→演算法→輸出','五大特性','生活演算法','Bebras'], available:true },
-  { n:7,  title:'流程圖符號與繪製',             week:'第 8–9 週',    emoji:'🔀',
+  { n:7,  title:'流程圖符號與繪製',                 emoji:'🔀',
     topics:['流程圖符號','決策菱形','蛋炒飯流程圖','學習單'], available:true },
-  { n:8,  title:'程式語言與結構化程式設計',      week:'第 10–11 週',  emoji:'💬',
+  { n:8,  title:'程式語言與結構化程式設計',        emoji:'💬',
     topics:['機器語言','高階語言','循序/選擇/重複','Scratch'], available:true },
-  { n:9,  title:'Scratch 入門：變數與循序結構',  week:'第 12–13 週',  emoji:'🐱',
+  { n:9,  title:'Scratch 入門：變數與循序結構',    emoji:'🐱',
     topics:['Scratch 介面','變數','運算積木','求平均數'], available:true },
-  { n:10, title:'Scratch 重複結構與學期總結',    week:'第 14–15 週',  emoji:'🔁',
+  { n:10, title:'Scratch 重複結構與學期總結',      emoji:'🔁',
     topics:['計次式迴圈','1+2+…+N','除錯','學期回顧'], available:true }
 ];
 
@@ -216,7 +216,6 @@ CHAPTERS.forEach(ch => {
     ${dotHtml}
     <div class="ch-badge badge-${ch.n}">${ch.emoji}</div>
     <div class="ch-num">Ch.${ch.n}</div>
-    <div class="ch-week">${ch.week}</div>
     <div class="ch-title">${ch.title}</div>
     <div class="ch-topics">${topicsHtml}</div>
     <div class="ch-footer">${footerHtml}</div>`;
