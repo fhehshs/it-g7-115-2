@@ -177,11 +177,40 @@ body{font-family:'Segoe UI','Noto Sans TC',sans-serif;background:#0f172a;color:v
 .q-exp{font-size:.78rem;color:#374151;background:#f8fafc;padding:8px 12px;border-radius:8px;margin-top:8px;border-left:3px solid var(--purple);line-height:1.5}
 #quiz-footer{padding:14px 20px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;background:#fff;border-radius:0 0 16px 16px}
 #quiz-footer .qf-score{font-size:.88rem;font-weight:600;color:var(--navy)}
-#btn-submit-quiz,#btn-close-quiz{padding:8px 20px;border-radius:10px;border:none;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .15s}
+#btn-submit-quiz,#btn-close-quiz,#btn-retry-quiz{white-space:nowrap;padding:8px 16px;border-radius:10px;border:none;cursor:pointer;font-size:.85rem;font-weight:600;transition:all .15s}
 #btn-submit-quiz{background:var(--navy);color:#fff}
 #btn-submit-quiz:hover{background:#0f2340}
 #btn-close-quiz{background:var(--purple);color:#fff;display:none}
 #btn-close-quiz:hover{background:#5a3290}
+#btn-submit-quiz:disabled{opacity:.6;cursor:wait}
+#btn-retry-quiz{background:#e2e8f0;color:var(--navy);display:none}
+#quiz-footer .qf-score.warn{color:#b91c1c}
+#quiz-footer{flex-wrap:wrap;gap:8px}
+.quiz-mode{font-size:.78rem;border-radius:8px;padding:8px 12px;margin-bottom:14px;line-height:1.5}
+.quiz-mode.on{background:#ecfdf5;color:#065f46}
+.quiz-mode.off{background:#fffbeb;color:#92400e}
+.quiz-mode a{color:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+.quiz-open{text-align:center;margin-top:18px}
+.quiz-open button{background:#fff;color:var(--purple);border:none;padding:10px 22px;border-radius:12px;font-size:.9rem;font-weight:700;cursor:pointer}
+.quiz-open p{color:rgba(255,255,255,.85);font-size:.8rem;margin-top:8px}
+/* ═══ 登入 ═══ */
+#btn-acct{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.5);color:#fde68a;padding:4px 10px;border-radius:6px;font-size:.75rem;cursor:pointer;white-space:nowrap}
+#btn-acct.in{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.6);color:#a7f3d0}
+#login-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:400;display:none;align-items:center;justify-content:center;padding:20px}
+#login-overlay.show{display:flex}
+#login-box{background:#fff;border-radius:16px;max-width:380px;width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+#login-box h3{color:var(--navy);font-size:1rem;margin-bottom:10px}
+#login-box label{display:block;font-size:.8rem;color:#334155;margin:10px 0 4px;font-weight:600}
+#login-box input{width:100%;padding:9px 12px;border:2px solid #e2e8f0;border-radius:10px;font-size:1rem;letter-spacing:.08em}
+#login-box input:focus{outline:none;border-color:var(--purple)}
+#login-box .note{font-size:.74rem;color:#64748b;line-height:1.55;margin-top:10px}
+#login-msg{font-size:.8rem;margin-top:10px;min-height:1.2em;color:#065f46}
+#login-msg.bad{color:#b91c1c}
+#login-box .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+#login-box button{padding:8px 18px;border-radius:10px;border:none;font-size:.85rem;font-weight:600;cursor:pointer}
+#btn-login{background:var(--navy);color:#fff}
+#btn-login:disabled{opacity:.6;cursor:wait}
+#btn-login-cancel{background:#e2e8f0;color:var(--navy)}
 </style>
 </head>
 <body>
@@ -195,6 +224,7 @@ body{font-family:'Segoe UI','Noto Sans TC',sans-serif;background:#0f172a;color:v
   <a href="index.html" style="color:#94a3b8;text-decoration:none;font-size:.8rem;white-space:nowrap">🏠 首頁</a>
   <span class="tb-title" id="tb-chapter">資訊科技 7 年級第二學期</span>
   <span class="tb-counter" id="tb-counter">1 / 21</span>
+  <button id="btn-acct" hidden onclick="acctClick()"></button>
   <button id="btn-toc" onclick="toggleToc()">目錄 ☰</button>
 </div>
 
@@ -228,9 +258,23 @@ body{font-family:'Segoe UI','Noto Sans TC',sans-serif;background:#0f172a;color:v
       <span class="qf-score" id="quiz-result"></span>
       <div style="display:flex;gap:10px">
         <button id="btn-submit-quiz" onclick="submitQuiz()">送出答案</button>
+        <button id="btn-retry-quiz" onclick="showQuiz(curQuizId)">🔁 再做一次</button>
         <button id="btn-close-quiz" onclick="closeQuiz()">繼續學習 →</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- 登入（設定 QUIZ_API_URL 後才會出現） -->
+<div id="login-overlay">
+  <div id="login-box" role="dialog" aria-labelledby="login-title">
+    <h3 id="login-title">🔑 登入，記錄測驗分數</h3>
+    <label for="sid">學號</label><input type="text" id="sid" maxlength="12" inputmode="numeric" autocomplete="off">
+    <label for="pin">密碼（4 個數字；第一次登入時自己設定）</label><input type="password" id="pin" maxlength="4" inputmode="numeric" autocomplete="off">
+    <div id="again" hidden><label for="pin2">再輸入一次密碼，確認後就設定完成</label><input type="password" id="pin2" maxlength="4" inputmode="numeric" autocomplete="off"></div>
+    <div id="login-msg" role="status"></div>
+    <div class="row"><button id="btn-login-cancel" onclick="closeLogin()">先不登入</button><button id="btn-login" onclick="doLogin()">登入</button></div>
+    <p class="note">10 章共用一次登入。不登入也可以做測驗練習，只是分數不會記錄。<br>電腦教室的電腦大家共用：<strong>下課前一定要按右上角的「登出」</strong>。請選一組平常沒在用的密碼。</p>
   </div>
 </div>
 
@@ -240,6 +284,9 @@ body{font-family:'Segoe UI','Noto Sans TC',sans-serif;background:#0f172a;color:v
 // ════════════════════════════════════════════════════════════
 const TOTAL_SLIDES = 21;
 const CHAPTERS_DATA = [{"name": "\u5c01\u9762", "start": 1}, {"name": "\u7b2c\u4e00\u7bc0\uff1a\u7a0b\u5f0f\u662f\u4ec0\u9ebc", "start": 2}, {"name": "\u7b2c\u4e8c\u7bc0\uff1a\u7a0b\u5f0f\u8a9e\u8a00\u7684\u6f14\u9032", "start": 6}, {"name": "\u7b2c\u4e09\u7bc0\uff1a\u7d50\u69cb\u5316\u7a0b\u5f0f\u8a2d\u8a08", "start": 11}, {"name": "\u7b2c\u56db\u7bc0\uff1a\u8a8d\u8b58 Scratch", "start": 16}, {"name": "\u500b\u4eba\u5be6\u4f5c", "start": 20}];
+const CHAPTER_N = 8;
+// 隨堂測驗後台（content/config.py 的 QUIZ_API_URL）。空字串＝照舊在網頁上批改，不登入、不記分
+const QUIZ_API = "";
 
 // ════════════════════════════════════════════════════════════
 //  全域狀態
@@ -265,6 +312,8 @@ async function init() {
     buildToc();
     buildDots();
     goTo(0);
+    markToc();
+    refreshAcct();
   } catch (e) {
     console.error('資料載入失敗：', e);
     document.getElementById('slide-frame').innerHTML =
@@ -290,6 +339,7 @@ function buildToc() {
     item.className = 'toc-item';
     item.id = `toc-${i}`;
     item.textContent = `${s.id}. ${s.title}`;
+    item.dataset.base = item.textContent;
     item.onclick = () => goTo(i);
     list.appendChild(item);
   });
@@ -328,6 +378,7 @@ function goTo(idx) {
   frame.scrollTop = 0;
   if (s.chart) setTimeout(() => renderChart(s.chart), 80);
   if (s.video) setTimeout(() => renderVideo(s.id, s.video), 80);
+  if (s.quiz) addQuizButton(frame, s.quiz);
   updateNav();
   updateToc();
   updateProgress();
@@ -528,19 +579,51 @@ function renderChart(type) {
 // ════════════════════════════════════════════════════════════
 let curQuizId = null;
 let quizUserAnswers = {};
+let quizSub = '';          // 這一次作答的編號：網路重送時後台不會重複計算
+let quizBusy = false;
+const quizKey = qId => CHAPTER_N + '/' + qId;
+const $id = x => document.getElementById(x);
+
+// 測驗封面頁加一顆按鈕，可以開始作答或再做一次；登入後顯示自己的紀錄
+function addQuizButton(frame, qId) {
+  const box = document.createElement('div');
+  box.className = 'quiz-open';
+  const b = document.createElement('button');
+  const rec = acct && acct.records && acct.records[quizKey(qId)];
+  b.textContent = answered[qId] || rec ? '🔁 再做一次' : '📝 開始作答';
+  b.onclick = () => showQuiz(qId);
+  box.appendChild(b);
+  if (rec) {
+    const p = document.createElement('p');
+    p.textContent = `✅ 已記錄：最高 ${rec.best}/${rec.total}，第一次 ${rec.first}/${rec.total}，做過 ${rec.tries} 次`;
+    box.appendChild(p);
+  } else if (QUIZ_API && !acct) {
+    const p = document.createElement('p');
+    p.textContent = '沒有登入也可以練習，只是分數不會記錄。';
+    box.appendChild(p);
+  }
+  frame.appendChild(box);
+}
 
 function showQuiz(qId) {
   curQuizId = qId;
   quizUserAnswers = {};
+  quizSub = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   const q = quizzes[qId];
-  document.getElementById('quiz-title').textContent = q.title;
-  document.getElementById('quiz-score-preview').textContent = q.questions.length + ' 題';
-  document.getElementById('quiz-result').textContent = '';
-  document.getElementById('btn-submit-quiz').style.display = '';
-  document.getElementById('btn-close-quiz').style.display = 'none';
+  $id('quiz-title').textContent = q.title;
+  $id('quiz-score-preview').textContent = q.questions.length + ' 題';
+  $id('quiz-result').textContent = '';
+  $id('quiz-result').classList.remove('warn');
+  $id('btn-submit-quiz').style.display = '';
+  $id('btn-submit-quiz').disabled = false;
+  $id('btn-submit-quiz').textContent = '送出答案';
+  $id('btn-retry-quiz').style.display = 'none';
+  $id('btn-close-quiz').style.display = 'none';
+  $id('btn-close-quiz').textContent = '繼續學習 →';
 
-  const body = document.getElementById('quiz-body');
+  const body = $id('quiz-body');
   body.innerHTML = '';
+  if (QUIZ_API) body.appendChild(quizModeLine(qId));
   q.questions.forEach((question, qi) => {
     const div = document.createElement('div');
     div.className = 'quiz-q';
@@ -552,49 +635,205 @@ function showQuiz(qId) {
       </div>`;
     body.appendChild(div);
   });
-  document.getElementById('quiz-overlay').classList.add('show');
+  body.scrollTop = 0;
+  $id('quiz-overlay').classList.add('show');
+}
+
+function quizModeLine(qId) {
+  const d = document.createElement('div');
+  if (acct) {
+    const rec = acct.records && acct.records[quizKey(qId)];
+    d.className = 'quiz-mode on';
+    d.textContent = `✅ 已登入（${acct.id}）：送出後會記錄分數，可以重複作答。` + (rec ? `目前最高 ${rec.best}/${rec.total}，做過 ${rec.tries} 次。` : '');
+  } else {
+    d.className = 'quiz-mode off';
+    d.innerHTML = '📝 練習模式：沒有登入，分數不會記錄。<a onclick="openLogin()">登入記分</a>';
+  }
+  return d;
 }
 
 function selectOpt(qi, oi) {
+  if (quizBusy) return;
   quizUserAnswers[qi] = oi;
   const q = quizzes[curQuizId];
   for (let o = 0; o < q.questions[qi].options.length; o++) {
-    document.getElementById(`opt-${qi}-${o}`).classList.toggle('selected', o === oi);
+    $id(`opt-${qi}-${o}`).classList.toggle('selected', o === oi);
   }
 }
 
-function submitQuiz() {
+// 把批改結果畫在題目上：results[i] = { ok, answer, explain }
+function paintResults(results) {
   const q = quizzes[curQuizId];
-  let correct = 0;
   q.questions.forEach((question, qi) => {
-    const chosen = quizUserAnswers[qi];
-    const opts = document.getElementById(`opts-${qi}`);
+    const chosen = quizUserAnswers[qi], ans = results[qi].answer;
+    const opts = $id(`opts-${qi}`);
     for (let o = 0; o < question.options.length; o++) {
-      const el = document.getElementById(`opt-${qi}-${o}`);
+      const el = $id(`opt-${qi}-${o}`);
       el.onclick = null;
       el.classList.remove('selected');
-      if (o === question.answer) el.classList.add('correct');
-      else if (o === chosen && chosen !== question.answer) el.classList.add('wrong');
+      if (o === ans) el.classList.add('correct');
+      else if (o === chosen) el.classList.add('wrong');
     }
-    if (!opts.querySelector('.q-exp')) {
+    if (!opts.parentNode.querySelector('.q-exp')) {
       const exp = document.createElement('div');
       exp.className = 'q-exp';
-      exp.innerHTML = '💡 ' + question.explain;   // 解析內容中的 <strong> 等標記
+      exp.innerHTML = '💡 ' + results[qi].explain;   // 解析內容中的 <strong> 等標記
       opts.after(exp);
     }
-    if (chosen === question.answer) correct++;
   });
-  const pct = Math.round((correct / q.questions.length) * 100);
-  document.getElementById('quiz-result').textContent = `得分：${correct}/${q.questions.length}（${pct}%）`;
-  document.getElementById('btn-submit-quiz').style.display = 'none';
-  document.getElementById('btn-close-quiz').style.display = 'inline-block';
+}
+
+function finishQuiz(score, total, note, warn) {
+  const pct = Math.round((score / total) * 100);
+  $id('quiz-result').textContent = `得分：${score}/${total}（${pct}%）` + (note ? '　' + note : '');
+  $id('quiz-result').classList.toggle('warn', !!warn);
+  $id('btn-submit-quiz').style.display = 'none';
+  $id('btn-retry-quiz').style.display = QUIZ_API ? 'inline-block' : 'none';
+  $id('btn-close-quiz').style.display = 'inline-block';
   answered[curQuizId] = true;
 }
 
+async function submitQuiz() {
+  if (quizBusy) return;
+  const q = quizzes[curQuizId];
+  if (!QUIZ_API) {  // 尚未設定後台：照舊在網頁上批改
+    const results = q.questions.map(x => ({ answer: x.answer, explain: x.explain }));
+    paintResults(results);
+    finishQuiz(q.questions.filter((x, i) => quizUserAnswers[i] === x.answer).length, q.questions.length);
+    return;
+  }
+  const picks = q.questions.map((x, i) => Number.isInteger(quizUserAnswers[i]) ? quizUserAnswers[i] : -1);
+  const blank = picks.filter(p => p < 0).length;
+  if (blank && !confirm(`還有 ${blank} 題沒有作答，確定要送出嗎？`)) return;
+  const req = acct ? { act: 'submit', id: acct.id, pin: acct.pin, ch: CHAPTER_N, quiz: curQuizId, picks, sub: quizSub }
+                   : { act: 'check', ch: CHAPTER_N, quiz: curQuizId, picks };
+  quizBusy = true;
+  $id('btn-submit-quiz').disabled = true;
+  $id('btn-submit-quiz').textContent = acct ? '批改並儲存中……' : '批改中……';
+  $id('quiz-result').textContent = '';
+  let r = null;
+  try { r = await callApi(req); } catch (e) { r = null; }
+  quizBusy = false;
+  $id('btn-submit-quiz').disabled = false;
+  if (!r || !r.ok) {
+    $id('btn-submit-quiz').textContent = '再送一次';
+    $id('quiz-result').textContent = r ? '⚠️ ' + r.msg : '⚠️ 連不上老師的後台，這次沒辦法批改。可以再送一次，或先往下看。';
+    $id('quiz-result').classList.add('warn');
+    $id('btn-close-quiz').textContent = '先往下看 →';
+    $id('btn-close-quiz').style.display = 'inline-block';
+    answered[curQuizId] = 'later';   // 不擋翻頁；之後可以在測驗頁按「開始作答」再做
+    if (r && r.first) logout(true);   // 老師重設了密碼：請學生重新登入
+    return;
+  }
+  paintResults(r.results);
+  if (r.saved) {
+    acct.records = acct.records || {};
+    acct.records[quizKey(curQuizId)] = r.record;
+    saveAcct(); markToc();
+    finishQuiz(r.score, r.total, `✅ 已記錄（第 ${r.record.tries} 次，最高 ${r.record.best}/${r.record.total}）`);
+  } else {
+    finishQuiz(r.score, r.total, '📝 練習模式，沒有記錄分數');
+  }
+}
+
 function closeQuiz() {
-  document.getElementById('quiz-overlay').classList.remove('show');
+  $id('quiz-overlay').classList.remove('show');
   goTo(cur + 1);
 }
+
+// ════════════════════════════════════════════════════════════
+//  登入與記分（後台：backend/quiz_backend.gs）
+//  登入資料只存在這個分頁（sessionStorage），關掉分頁或按「登出」就清除
+// ════════════════════════════════════════════════════════════
+const ACCT_KEY = 'g7quiz-115-2';
+let acct = null;
+try { acct = QUIZ_API ? JSON.parse(sessionStorage.getItem(ACCT_KEY)) || null : null; } catch (e) { acct = null; }
+function saveAcct() {
+  try { if (acct) sessionStorage.setItem(ACCT_KEY, JSON.stringify(acct)); else sessionStorage.removeItem(ACCT_KEY); } catch (e) {}
+}
+const sleep = ms => new Promise(f => setTimeout(f, ms));
+async function postApi(q) {
+  // 用 text/plain 送出，Google Apps Script 才能直接接收
+  const r = await fetch(QUIZ_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(q) });
+  return r.json();
+}
+async function callApi(q) {  // 連線失敗或後台忙碌，自動再試一次（同一個作答編號，不會重複計算）
+  let r;
+  try { r = await postApi(q); } catch (e) { await sleep(1200); return postApi(q); }
+  if (r && r.retry) { await sleep(1500); r = await postApi(q); }
+  return r;
+}
+
+function paintAcct() {
+  const b = $id('btn-acct');
+  if (!QUIZ_API) { b.hidden = true; return; }
+  b.hidden = false;
+  b.classList.toggle('in', !!acct);
+  b.textContent = acct ? `👤 ${acct.id}｜登出` : '🔑 登入記分';
+}
+function acctClick() { if (acct) logout(); else openLogin(); }
+function openLogin() {
+  $id('login-msg').textContent = ''; $id('login-msg').classList.remove('bad');
+  $id('again').hidden = true; $id('pin').value = $id('pin2').value = '';
+  $id('login-overlay').classList.add('show');
+  setTimeout(() => $id('sid').focus(), 50);
+}
+function closeLogin() { $id('login-overlay').classList.remove('show'); }
+function loginSay(t, bad) { $id('login-msg').textContent = t; $id('login-msg').classList.toggle('bad', !!bad); }
+
+async function doLogin() {
+  const id = $id('sid').value.trim(), pin = $id('pin').value.trim(), first = !$id('again').hidden;
+  if (!id) return loginSay('請輸入學號。', true);
+  if (!/^\d{4}$/.test(pin)) return loginSay('密碼是 4 個數字。', true);
+  if (first && pin !== $id('pin2').value.trim()) return loginSay('兩次輸入的密碼不一樣，再試一次。', true);
+  $id('btn-login').disabled = true; loginSay('連線中……');
+  let r = null;
+  try { r = await callApi({ act: first ? 'setpin' : 'login', id, pin }); } catch (e) { r = null; }
+  $id('btn-login').disabled = false;
+  if (!r) return loginSay('連不上老師的後台，請稍後再試。沒有登入也可以先練習。', true);
+  if (!r.ok) {
+    $id('again').hidden = !r.first;
+    if (r.first) { $id('pin2').value = ''; loginSay(r.msg); setTimeout(() => $id(first ? 'pin' : 'pin2').focus(), 50); }
+    else loginSay(r.msg, true);
+    return;
+  }
+  acct = { id, pin, records: r.records || {} };
+  saveAcct(); closeLogin(); afterAcctChange();
+}
+
+function logout(silent) {
+  if (!silent && !confirm('登出後，下一位同學就可以用這台電腦登入。確定要登出嗎？')) return;
+  acct = null; saveAcct(); afterAcctChange();
+  if (silent) alert('登入資料已失效（可能是老師幫你重設了密碼），請重新登入。');
+}
+
+function afterAcctChange() {
+  paintAcct(); markToc();
+  if (slides.length) goTo(cur);   // 重畫測驗頁上的紀錄
+}
+
+// 目錄上標出已經記錄過分數的測驗
+function markToc() {
+  document.querySelectorAll('.toc-item').forEach((el, i) => {
+    const s = slides[i];
+    if (!s || !el.dataset.base) return;
+    const rec = s.quiz && acct && acct.records && acct.records[quizKey(s.quiz)];
+    el.textContent = el.dataset.base + (rec ? `　✅ ${rec.best}/${rec.total}` : '');
+  });
+}
+
+// 開啟頁面時：之前已登入（同一個分頁），到後台更新一次紀錄
+async function refreshAcct() {
+  paintAcct();
+  if (!QUIZ_API || !acct) return;
+  try {
+    const r = await callApi({ act: 'login', id: acct.id, pin: acct.pin });
+    if (r && r.ok) { acct.records = r.records || {}; saveAcct(); afterAcctChange(); }
+    else if (r && !r.retry) logout(true);
+  } catch (e) { /* 連不上就先用這個分頁記住的紀錄 */ }
+}
+['sid', 'pin', 'pin2'].forEach(i => $id(i).addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); }));
+$id('sid').addEventListener('input', () => { $id('again').hidden = true; });
 
 // ════════════════════════════════════════════════════════════
 //  啟動

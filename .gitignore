@@ -1,3 +1,6 @@
 ﻿__pycache__/
 *.pyc
 .claude/
+
+# 後台批改用的答案檔（含正確答案），只放老師電腦
+backend/quiz_answers.gs
