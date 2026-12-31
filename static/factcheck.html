@@ -32,7 +32,6 @@ ol.rules{padding-left:1.4em}
 #bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px}
 #bar div{max-width:860px;margin:0 auto;display:flex;gap:14px;align-items:center}
 #bar span{flex:1}
-.tip{min-height:1.6em;margin-top:4px;font-size:.92rem;color:var(--muted);overflow-wrap:anywhere}.tip.good{color:var(--teal);font-weight:600}.tip.no{color:var(--bad);font-weight:600}
 .score{font-size:2.6rem;font-weight:800;color:var(--navy);line-height:1.2}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:left}
@@ -63,9 +62,8 @@ tr.me{background:#FEF3C7;font-weight:700}
     <div class="card"><h2>怎麼玩</h2>
       <ol class="rules">
         <li>下面 10 句都是「AI 說的話」，有真有假。</li>
-        <li>自己上網查，選「是真的」或「是假的」。答對一題 6 分。</li>
-        <li>貼上你查到的那一頁網址。答對而且網址有效，再加 4 分。</li>
-        <li>不能拿 AI 對話、搜尋結果頁或網站首頁當來源，同一個網址最多算兩題。</li>
+        <li>自己上網查，選「是真的」或「是假的」。答對一題 9 分。</li>
+        <li>寫下你在哪裡查到的，有寫就加 1 分。貼網址，或寫新聞、網站的名稱都可以。</li>
         <li>每人只能交一次，同分時先交的排前面。</li>
       </ol></div>
     <div id="qs"></div>
@@ -153,45 +151,11 @@ function enter(r) {
   if (!state.picks) state = { picks: QS.map(() => null), urls: QS.map(() => ''), order: QS.map((_, i) => i).sort(() => Math.random() - .5) };
   paintQs(); show('game');
 }
-// 整理貼上的內容：從「標題＋網址」取出網址、補上 https://、還原 Google 轉址
-function cleanUrl(t) {
-  t = String(t || '').trim();
-  const m = /https?:\/\/\S+/i.exec(t);
-  if (m) t = m[0]; else if (/^[a-z0-9-]+(\.[a-z0-9-]+)+\/\S*$/i.test(t)) t = 'https://' + t;
-  try {
-    const u = new URL(t);
-    if (/^(www\.)?google\.[a-z.]+$/.test(u.hostname) && u.pathname === '/url') t = u.searchParams.get('q') || u.searchParams.get('url') || t;
-  } catch (e) {}
-  return t;
-}
-// 和後台相同的規則；回傳空字串代表可以計分
-function urlProblem(t) {
-  const m = /^https?:\/\/([^\/?#\s]+\.[^\/?#\s]+)(\/[^\s]*)?$/i.exec(t);
-  if (!m) return '這不是完整的網址，請到網頁上方的網址列複製。';
-  const host = m[1].toLowerCase(), path = m[2] || '/';
-  if (/(^|\.)(chatgpt|openai|claude|perplexity|copilot\.microsoft|gemini\.google|bard\.google|fhehshs\.github)\.(com|ai|io)$/.test(host) && !/^((www|help)\.)?openai\.com$/.test(host)) return 'AI 對話和這個遊戲不能當來源，請找一篇網頁。';
-  if (path === '/') return '這是網站首頁，請貼你查到的那一篇。';
-  if ((/^(www\.)?(google|bing|yahoo|duckduckgo)\.[a-z.]+$/.test(host) && /^\/(search|url|webhp)/.test(path)) || /search\.yahoo\.com$/.test(host)) return '這是搜尋結果頁，請點進其中一篇，再複製網址。';
-  return '';
-}
-function paintTips() {
-  const used = {};
-  let good = 0;
-  QS.forEach((_, i) => {
-    const t = $('t' + i), u = cleanUrl(state.urls[i]);
-    if (!t) return;
-    let bad = u ? urlProblem(u) : '';
-    if (u) { used[u] = (used[u] || 0) + 1; if (!bad && used[u] > 2) bad = '同一個網址最多算兩題，請再找一個來源。'; }
-    if (u && !bad) good++;
-    t.textContent = !u ? '' : bad ? '✕ ' + bad : '✓ 網址可以用';
-    t.className = 'tip' + (!u ? '' : bad ? ' no' : ' good');
-  });
-  return good;
-}
+const hasSrc = t => String(t || '').trim().length >= 2;   // 有寫就算，和後台相同
 function save() {
   store(KEY + '-' + me.id, state);
-  const n = state.picks.filter(x => x !== null).length, u = paintTips();
-  $('prog').textContent = `已選 ${n}／10 題，可用來源 ${u}／10`;
+  const n = state.picks.filter(x => x !== null).length, u = state.urls.filter(hasSrc).length;
+  $('prog').textContent = `已選 ${n}／10 題，來源 ${u}／10`;
   $('b-send').disabled = sending || n < 10;
 }
 function paintQs() {
@@ -203,21 +167,16 @@ function paintQs() {
       b.onclick = () => { state.picks[i] = v; bs.forEach((x, j) => x.setAttribute('aria-pressed', (j === 0) === v)); save(); };
       ox.append(b); return b;
     });
-    const lab = el('label', '來源網址（貼上你查到的那一頁）'), inp = el('input');
-    inp.id = 'u' + i; inp.type = 'text'; inp.inputMode = 'url'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = 'https://'; inp.value = state.urls[i]; lab.htmlFor = inp.id;
+    const lab = el('label', '來源（貼網址，或寫新聞、網站的名稱）'), inp = el('input');
+    inp.id = 'u' + i; inp.type = 'text'; inp.maxLength = 500; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = '例如：https://… 或 中央社'; inp.value = state.urls[i]; lab.htmlFor = inp.id;
     inp.oninput = () => { state.urls[i] = inp.value; save(); };
-    inp.onfocus = () => inp.select();   // 再貼一次會直接換掉舊的網址
-    inp.onpaste = () => setTimeout(() => { inp.value = state.urls[i] = cleanUrl(inp.value); save(); });
-    inp.onchange = () => { inp.value = state.urls[i] = cleanUrl(inp.value); save(); };
-    const tip = el('p', '', 'tip'); tip.id = 't' + i; tip.setAttribute('role', 'status'); inp.setAttribute('aria-describedby', tip.id);
-    c.append(ox, lab, inp, tip); return c;
+    c.append(ox, lab, inp); return c;
   }));
   save();
 }
 async function send() {
-  state.urls = state.urls.map(cleanUrl);
-  const no = 10 - paintTips();
-  if (!confirm((no ? `還有 ${no} 題沒有可用的來源網址。` : '') + '交卷後不能再修改，確定要交卷嗎？')) return;
+  const no = state.urls.filter(x => !hasSrc(x)).length;
+  if (!confirm((no ? `還有 ${no} 題沒有寫來源。` : '') + '交卷後不能再修改，確定要交卷嗎？')) return;
   sending = true; $('b-send').disabled = true; $('b-send').textContent = '交卷中……';
   const r = await call({ act: 'fcsubmit', id: me.id, pin: me.pin, picks: state.picks, urls: state.urls });
   sending = false; $('b-send').textContent = '交卷';
@@ -230,7 +189,7 @@ function paint(r) {
   m.hidden = !r.mine; a.hidden = !r.mine; $('b-back').hidden = !!r.mine;
   if (r.mine) {
     m.replaceChildren(el('h2', '你的成績'), el('div', r.mine.score + ' 分', 'score'),
-      el('p', `目前第 ${r.mine.rank} 名，答對 ${r.mine.right} 題，有效來源 ${r.mine.src} 個。其他同學交卷後，名次可能會變。`));
+      el('p', `目前第 ${r.mine.rank} 名，答對 ${r.mine.right} 題，寫了 ${r.mine.src} 個來源。其他同學交卷後，名次可能會變。`));
     a.replaceChildren(el('h2', '答案'));
     if (!r.answers) a.append(el('p', '等老師公布後，答案會出現在這裡。'));
     else {
