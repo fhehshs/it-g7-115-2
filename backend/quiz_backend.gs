@@ -1,7 +1,7 @@
 /**
  * 資訊科技 7 年級第二學期：隨堂測驗登入、批改與分數紀錄的後台
  *
- * 這個專案要放兩個檔案：
+ * 這個專案要放三個檔案（③ factcheck.gs 是「AI 說的是真的嗎？」查證遊戲，含答案，也不上傳）：
  *   ① 本檔 quiz_backend.gs（程式，不含答案）
  *   ② quiz_answers.gs（答案與解析；在網站資料夾執行 python make_answers.py 產生，只放在老師電腦，不上傳 GitHub）
  *
@@ -64,6 +64,9 @@ function onOpen() {
     .addSeparator()
     .addItem('📊 更新「每人每章」', 'makeByChapter')
     .addItem('📉 更新「各題答錯統計」', 'makeWrongStats')
+    .addSeparator()
+    .addItem('📢 查證遊戲：公布答案', 'fcReveal')
+    .addItem('🏆 查證遊戲：排行榜（含姓名）', 'fcBoardSheet')
     .addToUi();
 }
 
@@ -187,6 +190,7 @@ function handle(q) {
   const who = check(roster, i, me, id, pin, q.act);
   if (who) return who;
   if (q.act === 'submit') return submit(ss, me, id, q);
+  if (q.act === 'fcsubmit' || q.act === 'fcboard') return factcheck(ss, me, id, q);  // 查證遊戲：factcheck.gs
   roster.getRange(i + 2, R.last + 1).setValue(new Date());
   return { ok: true, records: records(ss, id) };
 }

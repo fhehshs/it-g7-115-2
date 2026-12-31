@@ -4,3 +4,6 @@
 
 # 後台批改用的答案檔（含正確答案），只放老師電腦
 backend/quiz_answers.gs
+
+# 查證遊戲後台（含答案），只放老師電腦
+backend/factcheck.gs

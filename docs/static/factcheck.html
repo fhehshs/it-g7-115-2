@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 說的是真的嗎？｜查證挑戰</title>
+<style>
+:root{--navy:#1E3A5F;--teal:#0D7D73;--gold:#F59E0B;--line:#CBD5E1;--bg:#EEF3F7;--text:#111827;--muted:#4B5563;--bad:#B42318}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+body{font-family:'Segoe UI','Noto Sans TC','Microsoft JhengHei',sans-serif;background:var(--bg);color:var(--text);line-height:1.65;font-size:17px}
+header{background:var(--navy);color:#fff;padding:14px 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.25rem;flex:1 1 240px}
+main{max-width:860px;margin:0 auto;padding:20px 16px 120px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);padding:8px 16px;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.main{background:var(--teal);border-color:var(--teal);color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:1.15rem;color:var(--navy);margin-bottom:8px}
+input{font:inherit;width:100%;padding:9px 12px;border:1px solid #94A3B8;border-radius:8px;background:#fff;color:var(--text)}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.login{max-width:420px;margin:24px auto}
+.login .main{width:100%;margin-top:18px}
+.msg{min-height:1.7em;margin-top:10px;color:var(--muted)}.msg.bad{color:var(--bad);font-weight:600}
+ol.rules{padding-left:1.4em}
+.topic{color:var(--teal);font-weight:700;font-size:.9rem}
+.say{font-size:1.15rem;font-weight:600;margin:2px 0 12px}
+.ox{display:flex;gap:10px}
+.ox button{flex:1;font-size:1.05rem;padding:10px}
+.ox button[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+#bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px}
+#bar div{max-width:860px;margin:0 auto;display:flex;gap:14px;align-items:center}
+#bar span{flex:1}
+.score{font-size:2.6rem;font-weight:800;color:var(--navy);line-height:1.2}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;border-bottom:1px solid #E2E8F0;text-align:left}
+th:last-child,td:last-child{text-align:right}
+tr.me{background:#FEF3C7;font-weight:700}
+.ans{padding:12px 0;border-top:1px solid #E2E8F0}
+.ans a{color:var(--teal);overflow-wrap:anywhere}
+.miss{color:var(--bad)}.hit{color:var(--teal)}
+</style>
+</head>
+<body>
+<header><h1>AI 說的是真的嗎？｜查證挑戰</h1><span id="who"></span>
+  <button id="b-board" hidden>看排行榜</button><button id="b-out" hidden>登出</button></header>
+<main>
+  <section id="v-login" class="card login">
+    <h2>登入</h2>
+    <p>用學號登入。第一次登入要自己設一組 4 位數密碼。</p>
+    <form id="f">
+      <label for="sid">學號</label><input id="sid" autocomplete="off" inputmode="numeric">
+      <label for="pin">4 位數密碼</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off">
+      <div id="again" hidden><label for="pin2">再輸入一次密碼</label><input id="pin2" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>
+      <button class="main" id="b-login">登入</button>
+      <p class="msg" id="login-msg" role="status"></p>
+    </form>
+  </section>
+
+  <section id="v-game" hidden>
+    <div class="card"><h2>怎麼玩</h2>
+      <ol class="rules">
+        <li>下面 10 句都是「AI 說的話」，有真有假。</li>
+        <li>自己上網查，選「是真的」或「是假的」。答對一題 6 分。</li>
+        <li>貼上你查到的那一頁網址。答對而且網址有效，再加 4 分。</li>
+        <li>不能拿 AI 對話、搜尋結果頁或網站首頁當來源，同一個網址最多算兩題。</li>
+        <li>每人只能交一次，同分時先交的排前面。</li>
+      </ol></div>
+    <div id="qs"></div>
+  </section>
+
+  <section id="v-result" hidden>
+    <div class="card" id="mine"></div>
+    <div class="card" id="answers"></div>
+    <div class="card"><h2 id="board-title">排行榜</h2><div id="board"></div>
+      <p class="msg" id="board-msg" role="status"></p>
+      <button id="b-back" hidden>回到題目</button></div>
+  </section>
+</main>
+<div id="bar" hidden><div><span id="prog" role="status"></span><button class="main" id="b-send">交卷</button></div></div>
+
+<script>
+// 題目只有敘述，答案在老師的後台
+const QS = [
+  ['智慧手錶', 'Apple Watch 的「心電圖」App 可以偵測出心臟病發作。'],
+  ['智慧號誌', '會走動、會倒數的「小綠人」行人號誌，是 1999 年在臺北市最先啟用的。'],
+  ['車流與自駕車', '國際上常用的自動駕駛分級，是從第 1 級到第 10 級。'],
+  ['智慧醫療', '美國在 2018 年就核准一套 AI 系統，可以看眼底照片篩檢糖尿病引起的眼睛病變。'],
+  ['AI 音樂', '完全由 AI 自動產生、沒有人投入創作的歌曲，在臺灣也受著作權法保護。'],
+  ['空中醫療無人機', '非洲的盧安達從 2016 年開始，就用無人機把血液送到偏遠的醫療院所。'],
+  ['無人機', '在臺灣，個人的無人機不管多重，都不需要註冊。'],
+  ['Quick, Draw!', 'Google 公開了大約 5 千萬張玩家在 Quick, Draw! 畫的塗鴉，讓大家研究。'],
+  ['AI 小達人', 'Teachable Machine 是 OpenAI 公司做的。'],
+  ['生活中的 AI', 'Google 的 AI 助理 Gemini，以前的名字叫做 Bard。'],
+];
+const LIVE = 'https://script.google.com/macros/s/AKfycbz47M77pySTEvE8UAN3WoC54deBeaa5s7G7rwO3nIxbwpzD8eg1BDVN_kYr5VcLtZbG/exec';
+const API = window.TEST_API || LIVE;
+const KEY = 'g7fact-115';
+const $ = i => document.getElementById(i);
+const sleep = ms => new Promise(f => setTimeout(f, ms));
+let me = null, state = null, last = null, timer = 0, sending = false;
+
+function el(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+function store(k, v) { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function load(k) { try { return JSON.parse(sessionStorage.getItem(k)); } catch (e) { return null; } }
+async function post(q) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(q) });
+  return r.json();
+}
+async function call(q) {
+  for (let i = 0; ; i++) {
+    let r = null;
+    try { r = await post(q); } catch (e) {}
+    if (r && !r.retry) return r;
+    if (i === 2) return r;
+    await sleep(1200 * (i + 1));
+  }
+}
+function show(v) {
+  ['login', 'game', 'result'].forEach(x => { $('v-' + x).hidden = x !== v; });
+  $('bar').hidden = v !== 'game'; $('b-out').hidden = v === 'login'; $('b-board').hidden = v !== 'game';
+  clearInterval(timer);
+  if (v === 'result') timer = setInterval(refresh, 20000);
+  scrollTo(0, 0);
+}
+function say(t, bad) { $('login-msg').textContent = t; $('login-msg').classList.toggle('bad', !!bad); }
+
+async function login(first) {
+  const id = $('sid').value.trim(), pin = $('pin').value.trim();
+  if (!id) return say('請輸入學號。', true);
+  if (!/^\d{4}$/.test(pin)) return say('密碼是 4 個數字。', true);
+  if (first && pin !== $('pin2').value.trim()) return say('兩次輸入的密碼不一樣，再試一次。', true);
+  $('b-login').disabled = true; say('連線中……');
+  let r = await call({ act: first ? 'setpin' : 'login', id, pin });
+  if (r && r.ok) r = await call({ act: 'fcboard', id, pin });
+  $('b-login').disabled = false;
+  if (!r) return say('連不上老師的後台，請稍後再試。', true);
+  if (!r.ok) {
+    if (r.first) { $('again').hidden = false; $('pin2').value = ''; say(r.msg); (first ? $('pin') : $('pin2')).focus(); }
+    else { $('again').hidden = true; say(r.msg, true); }
+    return;
+  }
+  if (r.game !== 'factcheck') return say('遊戲後台還沒有更新，請告訴老師。', true);
+  me = { id, pin }; store(KEY, me); $('pin').value = $('pin2').value = ''; $('again').hidden = true; say('');
+  enter(r);
+}
+function enter(r) {
+  $('who').textContent = r.cls + ' 班 ' + r.seat + ' 號';
+  if (r.done) { paint(r); show('result'); return; }
+  state = load(KEY + '-' + me.id) || {};
+  if (!state.picks) state = { picks: QS.map(() => null), urls: QS.map(() => ''), order: QS.map((_, i) => i).sort(() => Math.random() - .5) };
+  paintQs(); show('game');
+}
+function save() {
+  store(KEY + '-' + me.id, state);
+  const n = state.picks.filter(x => x !== null).length, u = state.urls.filter(x => x.trim()).length;
+  $('prog').textContent = `已選 ${n}／10 題，來源 ${u}／10`;
+  $('b-send').disabled = sending || n < 10;
+}
+function paintQs() {
+  $('qs').replaceChildren(...state.order.map((i, k) => {
+    const c = el('div', null, 'card'), ox = el('div', null, 'ox');
+    c.append(el('div', `${k + 1}．${QS[i][0]}`, 'topic'), el('p', `「${QS[i][1]}」`, 'say'));
+    const bs = [[true, '○ 是真的'], [false, '✕ 是假的']].map(([v, t]) => {
+      const b = el('button', t); b.type = 'button'; b.setAttribute('aria-pressed', state.picks[i] === v);
+      b.onclick = () => { state.picks[i] = v; bs.forEach((x, j) => x.setAttribute('aria-pressed', (j === 0) === v)); save(); };
+      ox.append(b); return b;
+    });
+    const lab = el('label', '來源網址（貼上你查到的那一頁）'), inp = el('input');
+    inp.id = 'u' + i; inp.type = 'url'; inp.placeholder = 'https://'; inp.value = state.urls[i]; lab.htmlFor = inp.id;
+    inp.oninput = () => { state.urls[i] = inp.value; save(); };
+    c.append(ox, lab, inp); return c;
+  }));
+  save();
+}
+async function send() {
+  const no = state.urls.filter(x => !x.trim()).length;
+  if (!confirm((no ? `還有 ${no} 題沒有貼來源網址。` : '') + '交卷後不能再修改，確定要交卷嗎？')) return;
+  sending = true; $('b-send').disabled = true; $('b-send').textContent = '交卷中……';
+  const r = await call({ act: 'fcsubmit', id: me.id, pin: me.pin, picks: state.picks, urls: state.urls });
+  sending = false; $('b-send').textContent = '交卷';
+  if (!r || !r.ok) { save(); $('prog').textContent = (r && r.msg) || '沒有送出去，你的答案還在，請再按一次交卷。'; return; }
+  paint(r); show('result');
+}
+function paint(r) {
+  last = r;
+  const m = $('mine'), a = $('answers');
+  m.hidden = !r.mine; a.hidden = !r.mine; $('b-back').hidden = !!r.mine;
+  if (r.mine) {
+    m.replaceChildren(el('h2', '你的成績'), el('div', r.mine.score + ' 分', 'score'),
+      el('p', `目前第 ${r.mine.rank} 名，答對 ${r.mine.right} 題，有效來源 ${r.mine.src} 個。其他同學交卷後，名次可能會變。`));
+    a.replaceChildren(el('h2', '答案'));
+    if (!r.answers) a.append(el('p', '等老師公布後，答案會出現在這裡。'));
+    else {
+      const s = load(KEY + '-' + me.id);
+      r.answers.forEach((x, i) => {
+        const d = el('div', null, 'ans');
+        d.append(el('div', `${QS[i][0]}：${QS[i][1]}`));
+        const p = s && s.picks ? s.picks[i] : null;
+        d.append(el('strong', (x.a ? '○ 是真的' : '✕ 是假的') + (p === null ? '' : p === x.a ? '　你答對了' : '　你答錯了'), p === null || p === x.a ? 'hit' : 'miss'));
+        d.append(el('p', x.e));
+        const l = el('a', '來源：' + x.s); l.href = x.u; l.target = '_blank'; l.rel = 'noopener'; d.append(l); a.append(d);
+      });
+    }
+  }
+  $('board-title').textContent = `${r.cls} 班排行榜（已交 ${r.board.length} 人）`;
+  if (!r.board.length) { $('board').replaceChildren(el('p', '還沒有人交卷，你可以搶第一個！')); return; }
+  const t = el('table'), h = el('tr'); ['名次', '座號', '分數'].forEach(x => h.append(el('th', x))); t.append(h);
+  r.board.forEach(x => {
+    const tr = el('tr', null, r.mine && x.seat === r.seat ? 'me' : '');
+    tr.append(el('td', (['🥇 ', '🥈 ', '🥉 '][x.rank - 1] || '') + x.rank), el('td', x.seat + ' 號' + (r.mine && x.seat === r.seat ? '（你）' : '')), el('td', x.score)); t.append(tr);
+  });
+  $('board').replaceChildren(t);
+}
+async function refresh() {
+  if (!me) return;
+  const who = me.id, r = await call({ act: 'fcboard', id: me.id, pin: me.pin });
+  if (!me || me.id !== who) return;
+  if (r && r.ok) { paint(r); $('board-msg').textContent = ''; }
+  else $('board-msg').textContent = '暫時連不上，等一下會自動再更新。';
+}
+$('f').onsubmit = e => { e.preventDefault(); login(!$('again').hidden); };
+$('sid').oninput = () => { $('again').hidden = true; };
+$('b-send').onclick = send;
+$('b-board').onclick = async () => { $('b-board').disabled = true; const r = await call({ act: 'fcboard', id: me.id, pin: me.pin }); $('b-board').disabled = false; if (r && r.ok) { paint(r); show('result'); } };
+$('b-back').onclick = () => show('game');
+$('b-out').onclick = () => {
+  if (!confirm(last && last.mine ? '確定要登出嗎？' : '還沒交卷，登出後作答會清掉。確定要登出嗎？')) return;
+  store(KEY, null); store(KEY + '-' + me.id, null); me = state = last = null; $('who').textContent = ''; $('sid').value = ''; show('login');
+};
+(async () => {  // 重新整理頁面：同一個分頁接著玩
+  me = load(KEY); if (!me) return;
+  say('連線中……');
+  const r = await call({ act: 'fcboard', id: me.id, pin: me.pin });
+  if (r && r.ok && r.game === 'factcheck') { say(''); enter(r); } else { me = null; say(r ? '請重新登入。' : '連不上老師的後台，請稍後再試。', true); }
+})();
+</script>
+</body>
+</html>
